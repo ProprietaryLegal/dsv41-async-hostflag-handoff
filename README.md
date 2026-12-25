@@ -1,5 +1,7 @@
 # DeepSeek-V4.1-Flash async host-flag handoff: DGX Spark GB10 and x86 RTX 3090 drafting
 
+> **Retired.** This is a part of a build that is no longer run, kept as a record of the method; for two DGX Sparks use [DGX 2X AmPLIfy](https://github.com/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2).
+
 A CUDA-free host-flag handoff lets the DGX Spark engine overlap remote DSpark rounds with engine work. A separate proxy process removes the measured prefill penalty of the earlier thread proxy; bounded failure handling restores drafting after a proxy loss.
 
 **Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-async-hostflag-handoff) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e)
