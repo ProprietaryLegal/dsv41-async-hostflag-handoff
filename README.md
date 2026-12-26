@@ -12,18 +12,14 @@ A CUDA-free host-flag handoff lets the DGX Spark engine overlap remote DSpark ro
 
 <!-- pli:blurb:end -->
 
-<!-- pli:update:2026-10-27:start -->
-
-**Update 2026-10-27:** the full DSV41 source is now public — [dsv41-offload](https://github.com/ProprietaryLegal/dsv41-offload) (every component; `production`, `main` and per-experiment `lane/*` branches), with focused repos for the [measurement harness](https://github.com/ProprietaryLegal/dsv41-window-harness) and [sampled drafting](https://github.com/ProprietaryLegal/dsv41-sampled-drafting). Status and lessons: [2026-10-27 post](https://github.com/ProprietaryLegal/pli-labs/blob/main/research/dgx-spark-offload/2026-10-27-status-and-code.md).
-
-<!-- pli:update:2026-10-27:end -->
-
+The [October 27 source archive](https://github.com/ProprietaryLegal/dsv41-offload) includes the production snapshot and experiment branches.
+See the [measurement harness](https://github.com/ProprietaryLegal/dsv41-window-harness), [sampled drafting](https://github.com/ProprietaryLegal/dsv41-sampled-drafting) and [October 27 project report](https://github.com/ProprietaryLegal/pli-labs/blob/main/research/dgx-spark-offload/2026-10-27-status-and-code.md).
 
 ## Status
 
-2026-10-23 — production with the one-card RTX 3090 worker and the async process proxy; TP2 worker promotion is pending.
+The async process proxy entered service on October 23, 2026 with one RTX 3090. The two-card worker kept it when it took over later that day.
 
-The production configuration uses capacity mode, remote Engram and the expanded KV pool. The host-flag handshake, recovery paths and supervised GB10 drills are qualified on the tested image and model; other images and GPUs require their own ordering checks.
+The deployment used capacity mode, remote Engram and the expanded KV pool. The host-flag handshake, recovery paths and supervised GB10 drills are qualified on the tested image and model; other images and GPUs require their own ordering checks.
 
 ## What it is
 
@@ -62,7 +58,7 @@ The engine stream and the proxy meet through 32-bit counters in pinned, host-map
 - **Startup self-test** exercises the mechanism with every kernel pre-launched. It refuses async, logging the reason, if
   the device can't use host pointers for stream memory operations.
 
-The current proxy uses a shared memfd region for flags, descriptors, staged rows and replies. A native watchdog claims overdue rounds and publishes zero drafts. Only one publisher can win a round. The GPU acknowledges consumption before the reply buffer is reused. On loss, the engine reaps the old process and drains the stream before resetting flags and starting a fresh worker session.
+The process proxy uses a shared memfd region for flags, descriptors, staged rows and replies. A native watchdog claims overdue rounds and publishes zero drafts. Only one publisher can win a round. The GPU acknowledges consumption before the reply buffer is reused. On loss, the engine reaps the old process and drains the stream before resetting flags and starting a fresh worker session.
 
 ## Why
 
@@ -164,7 +160,7 @@ network time are unchanged within run-to-run noise.
   - 80 simulated container freezes: 0 false alarms;
   - two more kill soaks: 5,608 and 5,307 drafts exact, 0 wrong.
 - The hardening review recorded 222 passed, 1 skipped (196 / 1 before); the later production check recorded 223 passed, 1 skipped.
-- The final independent review also cleared the revised GPU ownership and maintenance-window checks. That clearance does not mean the two-card worker has been promoted.
+- The final independent review also cleared the revised GPU ownership and maintenance-window checks.
 
 ### Supervised fault drills on GB10 (2026-10-23)
 
@@ -196,9 +192,9 @@ Conditions: two DGX Spark GB10 nodes, capacity mode with remote Engram and expan
 - **Rank-0 stats at 2,048 rounds:** 2,048 ok, 0 failed, 0 watchdog fires, 0 respawns (3 left), no warning counters.
 
 The warm-up request at start read its 5,041-token prompt in 4.156 s, but returned 1 completion token instead of the
-planned 32. The cause is not yet confirmed, and the warm-up may need a longer prompt to cover the 32K loading cost.
+planned 32. The helper discarded the stop reason, so the cause is unknown. On October 26 the deployment switched to four warm-up waves with a 32-token minimum and maximum per request.
 
-The expected effect of this configuration, from the controlled comparison, is −1.0 to −4.0 % step p50 against the historical synchronous control, with warm-path TTFT near parity.
+The controlled comparison measured −1.0 to −4.0 % step p50 against the historical synchronous control, with warm-path TTFT near parity.
 
 ## Upstream claims
 
@@ -246,7 +242,7 @@ This selects synchronous remote rounds. Keep the endpoint, capacity policy, KV a
 
 The included `stage_overlay.sh` checks hashes but assumes the original repository layout and pinned build locations. Configure those paths and pins for your installation before using it.
 
-The first long-prefill request after restart can still pay lazy-loading cost; its cause and the incomplete warm-up are recorded above. Respawn has a bounded budget; once exhausted, capacity mode continues target-only. A refused async startup falls back to sync with a reason unless strict start is enabled. A stuck startup stream must fail loudly rather than free memory still used by the GPU.
+The first long-prefill request after restart can still pay lazy-loading cost; the one-card checks above used the original warm-up. Respawn has a bounded budget; once exhausted, capacity mode continues target-only. A refused async startup falls back to sync with a reason unless strict start is enabled. A stuck startup stream must fail loudly rather than free memory still used by the GPU.
 
 The test results qualify this image and build. They do not establish universal stream-memory ordering or deterministic sampling. Supervised recovery drills exercised the two-card worker; production checks exercised one card. No model weights, saved captures or prompts are included.
 
