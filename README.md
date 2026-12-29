@@ -1,10 +1,12 @@
 # DeepSeek-V4.1-Flash async host-flag handoff: DGX Spark GB10 and x86 RTX 3090 drafting
 
-> **Retired.** This is a part of a build that is no longer run, kept as a record of the method; for two DGX Sparks use [DGX 2X AmPLIfy](https://github.com/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2).
+> **Retired.** PLI Labs retired DGX sPLIce for DeepSeek-V4.1-Flash-1017 on November 5, 2026. For DeepSeek-V4.1-Flash-1214 on two DGX Sparks, see [DGX Megaspeed Honeypot](https://github.com/ProprietaryLegal/DGX-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2) ([weights](https://huggingface.co/ProprietaryLegal/DGX-MegaSpeed-Honeypot-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2)).
 
 A CUDA-free host-flag handoff lets the DGX Spark engine overlap remote DSpark rounds with engine work. A separate proxy process removes the measured prefill penalty of the earlier thread proxy; bounded failure handling restores drafting after a proxy loss.
 
-**Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-async-hostflag-handoff) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e)
+**Hugging Face:** [Card and files](https://huggingface.co/ProprietaryLegal/dsv41-async-hostflag-handoff) · **DGX sPLIce:** [GitHub](https://github.com/ProprietaryLegal/DGX-sPLIce-DeepSeek-V4.1-Flash-2xDGX-Spark-2xRTX3090-drafter-x86-offload) · **Collection:** [All entries](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-two-dgx-sparks)
+
+This client needs the [remote worker](https://github.com/ProprietaryLegal/dsv41-remote-dspark-drafter-3090) and [transport](https://github.com/ProprietaryLegal/ofl-rdma-transport). The CPU tests run on their own.
 
 <!-- pli:blurb:start -->
 
@@ -122,8 +124,8 @@ The one-card async 32K TTFT excludes the first request after a fresh start (15.6
 
 - 0 watchdog fires and 0 preempted rounds, against 31 per set for the thread version;
 - engine-side submit p50 140 µs, p99 362 µs;
-- the first request after a fresh start pays lazy module loading (0.55 s short, about 1 s extra at 32K). A one-request
-  warm-up at serve start absorbs the short-prompt cost; the later production check below found that the short warm-up did not cover the long-prefill path.
+- the first request after a fresh start pays lazy module loading (0.55 s short, about 1 s extra at 32K). The original one-request
+  warm-up at serve start absorbed the short-prompt cost; the later production check below found that the short warm-up did not cover the long-prefill path.
 
 **Reviewed-code repeat (2026-10-23):** the same TP2 async benchmark set repeated the controlled comparison within noise. It used the same hardware, configuration, contexts, request counts and token budgets; there was no new matched one-card control. Step p50 was:
 
@@ -202,9 +204,10 @@ No upstream performance claim is used as a measurement in this entry. HeNryous s
 
 ## Deploy
 
-Install the remote drafter and its matching Spark overlay first. From the repository root, build the helper for the architecture of the engine host:
+Install the remote drafter and its matching Spark overlay first. Use capacity mode on both ranks. From the repository root, build the helper for the architecture of the engine host:
 
 ```sh
+mkdir -p /data/ofl
 cc -O2 -Wall -shared -fPIC \
   -o /data/ofl/libdsv41_hostflag.so \
   code/dspark/spark/remote_dspark/hostflag.c -lpthread
@@ -226,7 +229,7 @@ unset CUDA_MODULE_LOADING
 
 Keep the remote endpoint, identities, capacity policy and cost calibration from the [one-card worker](https://github.com/ProprietaryLegal/dsv41-remote-dspark-drafter-3090). Confirm `remote DSpark async mode on`, the successful handoff self-test, `mlock` status and `remote DSpark proxy process running`. Check fresh stats for watchdog fires, proxy losses, respawns and worker reconnects. Warm both short and long-prefill paths; the observed short warm-up did not cover the first long request.
 
-For GPU maintenance, keep an exclusive hold throughout a window. Revoke new work, wait for active work to drain, stop the test worker, and check both cards for compute processes while the hold is still held. Refuse to release on an unknown process or failed check. A production worker should hold its locks for its lifetime, and maintenance jobs must use nonblocking acquisition. The generic lock wrapper is in the worker sibling; the full window scripts are not included here.
+For GPU maintenance, keep an exclusive hold throughout a window. Revoke new work, wait for active work to drain, stop the test worker, and check both cards for compute processes while the hold is still held. Refuse to release on an unknown process or failed check. A production worker should hold its locks for its lifetime, and maintenance jobs must use nonblocking acquisition. The [two-card worker](https://github.com/ProprietaryLegal/dsv41-dspark-drafter-tp2-nvlink/blob/main/code/dspark/worker/run/gpu_locked.sh) includes the generic lock wrapper. The full window scripts are separate.
 
 ## Rollback
 
@@ -287,8 +290,8 @@ Our code is Apache-2.0. The included vLLM dispatch overlay retains its Apache-2.
 - dsv41-remote-engram-rdma: [GitHub](https://github.com/ProprietaryLegal/dsv41-remote-engram-rdma) · [Hugging Face](https://huggingface.co/ProprietaryLegal/dsv41-remote-engram-rdma).
 - dsv41-native-1017-drafter-sm86: [GitHub](https://github.com/ProprietaryLegal/dsv41-native-1017-drafter-sm86) · [Hugging Face](https://huggingface.co/ProprietaryLegal/dsv41-native-1017-drafter-sm86).
 - dsv41-exact-acceptance-ceiling: [GitHub](https://github.com/ProprietaryLegal/dsv41-exact-acceptance-ceiling) · [Hugging Face](https://huggingface.co/ProprietaryLegal/dsv41-exact-acceptance-ceiling).
-- Image forks: [HeNryous lineage](https://github.com/ProprietaryLegal/deepseek-v41-1017-dgx-spark) · [sudoingX lineage](https://github.com/ProprietaryLegal/dgx-spark-deepseek-v41).
-- [Research hub](https://github.com/ProprietaryLegal/pli-labs/tree/main/research/dgx-spark-offload) · [Hugging Face collection](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-2x-dgx-spark-x86-offload-6adab604a517b426ded3916e).
+- Image forks: [HeNryous lineage](https://github.com/ProprietaryLegal/deepseek-v41-1017-dgx-spark/tree/pli/dgx-spark-offload) · [sudoingX lineage](https://github.com/ProprietaryLegal/dgx-spark-deepseek-v41).
+- [Research hub](https://github.com/ProprietaryLegal/pli-labs/tree/main/research/dgx-spark-offload) · [Hugging Face collection](https://huggingface.co/collections/ProprietaryLegal/deepseek-v41-flash-on-two-dgx-sparks).
 
 <!-- pli:footer:start -->
 

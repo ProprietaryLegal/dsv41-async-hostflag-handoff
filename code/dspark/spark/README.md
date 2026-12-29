@@ -1,5 +1,7 @@
 # Remote DSpark — Spark side (lane O3)
 
+> This is the original client layout. For the standalone copy, use the [top-level instructions](../../../README.md). The server and the original deployment layout are separate.
+
 This directory is the engine overlay that sends each decode round's draft inputs to the DSpark worker on x86host and
 feeds the returned proposals to the Sparks' unchanged verifier.
 - Contract: `../CONTRACT.md`
